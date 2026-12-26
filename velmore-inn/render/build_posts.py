@@ -274,17 +274,17 @@ def greeting(script, head, sub, img="reception"):
 RATES = [("Standard Master Bed", "bed", 1, "7,000"), ("Twin Bed", "bed", 2, "7,500"), ("Deluxe Master Bed", "bed", 1, "8,000"),
          ("Master Bed + Single", "bed", 2, "9,000"), ("2 Master Beds", "bed", 2, "11,000")]
 
-def ratecard():
+def ratecard(script="Which room", head="fits your trip?", bg="family"):
     rows = "".join(f"""<div style="display:flex;align-items:center;gap:22px;padding:22px 34px;border-bottom:1px solid rgba(201,160,78,.35)">
         <div style="color:var(--gold);display:flex;gap:4px;width:110px">{ico(i,48)*n}</div>
         <div class="cinzel" style="flex:1;font-size:32px;letter-spacing:.03em">{name}</div>
         <div style="background:var(--gold);color:var(--esp);font-weight:700;font-size:30px;padding:12px 26px;border-radius:40px">PKR {p}</div></div>"""
         for name, i, n, p in RATES)
-    return page(f"""<img class="bg" style="filter:blur(6px) brightness(.35)" src="{IMG['family']}">
+    return page(f"""<img class="bg" style="filter:blur(6px) brightness(.35)" src="{IMG[bg]}">
     <div class="abs" style="inset:0;background:linear-gradient(rgba(43,29,20,.6),rgba(43,29,20,.92))"></div>{logo()}
     <div class="abs center" style="top:150px;left:60px;right:60px">
-      <div class="script" style="font-size:96px;line-height:1.15">Which room</div>
-      <div class="cinzel" style="font-size:52px">fits your trip?</div>
+      <div class="script" style="font-size:96px;line-height:1.15">{script}</div>
+      <div class="cinzel" style="font-size:52px">{head}</div>
     </div>
     <div class="abs" style="left:70px;right:70px;top:410px;border:2px solid rgba(201,160,78,.6);border-radius:30px;background:rgba(25,16,10,.55)">
       <div style="text-align:center;padding:20px;font-size:22px;letter-spacing:.35em;color:var(--trav);border-bottom:1px solid rgba(201,160,78,.35)">ROOM RATES</div>{rows}</div>
@@ -314,19 +314,23 @@ POSTS = [
  greeting("Happy New Year", "2027 starts with a<br>good night's sleep", "Thank you for a wonderful first season", img="stair"),
 ]
 
-def main():
-    for i, html in enumerate(POSTS, 1):
-        (OUT / f"post-{i:02d}.html").write_text(html)
-    subprocess.run(["node", str(pathlib.Path(__file__).with_name("render.js")), str(OUT), str(len(POSTS))], check=True)
-    for i in range(1, len(POSTS) + 1):
-        (OUT / f"post-{i:02d}.html").unlink()
+def main(posts=None, out=OUT):
+    posts = POSTS if posts is None else posts
+    out.mkdir(parents=True, exist_ok=True)
+    OUT_ = out
+    for i, html in enumerate(posts, 1):
+        (OUT_ / f"post-{i:02d}.html").write_text(html)
+    subprocess.run(["node", str(pathlib.Path(__file__).with_name("render.js")), str(OUT_), str(len(posts))], check=True)
+    for i in range(1, len(posts) + 1):
+        (OUT_ / f"post-{i:02d}.html").unlink()
     from PIL import Image
-    files = [OUT / f"post-{i:02d}.png" for i in range(1, len(POSTS) + 1)]
+    files = [OUT_ / f"post-{i:02d}.png" for i in range(1, len(posts) + 1)]
     ims = [Image.open(x).convert("RGB") for x in files]
-    ims[0].save(OUT / "all-posts.pdf", save_all=True, append_images=ims[1:], resolution=72)
+    ims[0].save(OUT_ / "all-posts.pdf", save_all=True, append_images=ims[1:], resolution=72)
     sheet = Image.new("RGB", (5 * 272 + 8, 4 * 340 + 8), (43, 29, 20))
     for n, im in enumerate(ims):
         sheet.paste(im.resize((260, 325)), (10 + (n % 5) * 272, 10 + (n // 5) * 340))
-    sheet.save(OUT / "contact-sheet.jpg", quality=88)
+    sheet.save(OUT_ / "contact-sheet.jpg", quality=88)
 
-main()
+if __name__ == "__main__":
+    main()
